@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>디자인과 작품 갤러리</title>
+<title>할 일 목록</title>
 <style>
   :root { --bg: #f4f1ea; --text: #1c1c1c; --point: #d9472b; --line: #d8d3c8; --dim: #6b675f; }
   * { box-sizing: border-box; }
@@ -14,191 +14,181 @@
     font-family: "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
     line-height: 1.5;
   }
-  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
-  header { border-bottom: 2px solid var(--text); padding: 48px 0 28px; }
-  header .label { font-size: 13px; letter-spacing: 0.12em; color: var(--point); font-weight: 700; margin: 0 0 8px; }
-  h1 { font-size: clamp(36px, 7vw, 64px); line-height: 1.1; margin: 0 0 12px; letter-spacing: -0.02em; }
-  header p.intro { margin: 0; font-size: 17px; color: var(--dim); max-width: 40em; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 40px 20px 56px; }
+  header { border-bottom: 2px solid var(--text); padding-bottom: 20px; margin-bottom: 24px; }
+  h1 { font-size: clamp(32px, 7vw, 48px); line-height: 1.1; margin: 0 0 8px; letter-spacing: -0.02em; }
+  .sub { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 15px; color: var(--dim); }
+  .sub strong { color: var(--point); }
 
-  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 20px 0; }
-  .filters { display: flex; flex-wrap: wrap; gap: 6px; }
+  form { display: flex; gap: 8px; margin-bottom: 20px; }
+  input[type="text"] {
+    flex: 1; min-width: 0; font: inherit; font-size: 16px;
+    padding: 12px 14px; border: 1px solid var(--text); border-radius: 8px; background: #fff; color: var(--text);
+  }
+  input[type="text"]:focus { outline: 2px solid var(--point); outline-offset: 1px; }
+  button { font: inherit; cursor: pointer; }
+  .primary {
+    font-size: 16px; padding: 12px 20px; border: none; border-radius: 8px;
+    background: var(--point); color: #fff; font-weight: 700; white-space: nowrap;
+  }
+
+  .tools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .filters { display: flex; gap: 6px; }
   .filters button {
-    font: inherit; font-size: 14px; padding: 6px 14px; border-radius: 999px;
-    border: 1px solid var(--text); background: transparent; color: var(--text); cursor: pointer;
+    font-size: 14px; padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--text); background: transparent; color: var(--text);
   }
   .filters button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
-  .count { font-size: 14px; color: var(--dim); }
+  .link { font-size: 14px; padding: 8px 4px; border: none; background: none; color: var(--dim); text-decoration: underline; }
+  .link:disabled { opacity: 0.4; cursor: default; }
 
-  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px 24px; padding-bottom: 56px; }
-  @media (max-width: 860px) { .grid { grid-template-columns: repeat(2, 1fr); } }
-  @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } header { padding-top: 32px; } }
-
-  .card { margin: 0; }
-  .card svg { display: block; width: 100%; height: auto; aspect-ratio: 3 / 4; border: 1px solid var(--line); }
-  .card figcaption { padding-top: 12px; }
-  .card h2 { font-size: 18px; margin: 0 0 6px; }
-  .meta { display: flex; gap: 8px; font-size: 13px; color: var(--dim); }
-  .meta span + span::before { content: ""; display: inline-block; width: 1px; height: 10px; background: var(--line); margin-right: 8px; }
-  .card[hidden] { display: none; }
-
-  footer { border-top: 1px solid var(--line); padding: 20px 0 32px; font-size: 13px; color: var(--dim); }
+  ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); min-height: 56px; }
+  li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--point); flex: none; cursor: pointer; margin: 0; }
+  .text { flex: 1; min-width: 0; font-size: 16px; word-break: break-all; cursor: text; }
+  li.done .text { text-decoration: line-through; color: var(--dim); }
+  li .edit { flex: 1; padding: 8px 10px; }
+  .del {
+    flex: none; font-size: 14px; padding: 8px 12px; border-radius: 6px;
+    border: 1px solid var(--line); background: transparent; color: var(--dim);
+  }
+  .del:hover { border-color: var(--point); color: var(--point); }
+  .empty { text-align: center; color: var(--dim); padding: 40px 0; border-bottom: 1px solid var(--line); margin: 0; }
+  .hint { font-size: 13px; color: var(--dim); margin-top: 16px; }
 </style>
 </head>
 <body>
-<header>
-  <div class="wrap">
-    <p class="label">학과 작품 갤러리</p>
-    <h1>디자인과</h1>
-    <p class="intro">보고, 생각하고, 손으로 만드는 사람들. 1학년부터 3학년까지 한 해 동안 만든 작품을 소개합니다.</p>
-  </div>
-</header>
+<div class="wrap">
+  <header>
+    <h1>할 일 목록</h1>
+    <div class="sub"><span id="today"></span><span>남은 할 일 <strong id="left">0</strong>개</span></div>
+  </header>
 
-<main class="wrap">
-  <div class="bar">
-    <div class="filters" role="group" aria-label="학년으로 보기">
-      <button type="button" data-grade="all" aria-pressed="true">전체</button>
-      <button type="button" data-grade="1" aria-pressed="false">1학년</button>
-      <button type="button" data-grade="2" aria-pressed="false">2학년</button>
-      <button type="button" data-grade="3" aria-pressed="false">3학년</button>
+  <form id="form">
+    <input type="text" id="input" placeholder="할 일을 입력하세요" aria-label="새 할 일" autocomplete="off" maxlength="100">
+    <button type="submit" class="primary">추가</button>
+  </form>
+
+  <div class="tools">
+    <div class="filters" role="group" aria-label="보기">
+      <button type="button" data-filter="all" aria-pressed="true">전체</button>
+      <button type="button" data-filter="todo" aria-pressed="false">할 일</button>
+      <button type="button" data-filter="done" aria-pressed="false">완료</button>
     </div>
-    <span class="count" id="count">작품 9점</span>
+    <button type="button" class="link" id="clear">완료한 항목 지우기</button>
   </div>
 
-  <section class="grid" id="grid">
-    <!-- 1 -->
-    <figure class="card" data-grade="3">
-      <svg viewBox="0 0 300 400" role="img" aria-label="붉은 원과 검은 띠가 있는 포스터">
-        <rect width="300" height="400" fill="#f4f1ea"/>
-        <circle cx="150" cy="170" r="105" fill="#d9472b"/>
-        <rect x="0" y="250" width="300" height="34" fill="#1c1c1c"/>
-        <rect x="24" y="330" width="120" height="8" fill="#1c1c1c"/>
-        <rect x="24" y="348" width="80" height="8" fill="#1c1c1c"/>
-      </svg>
-      <figcaption><h2>해가 지는 도시</h2><div class="meta"><span>포스터</span><span>3학년</span></div></figcaption>
-    </figure>
-    <!-- 2 -->
-    <figure class="card" data-grade="1">
-      <svg viewBox="0 0 300 400" role="img" aria-label="검은 바탕에 흰 정사각형들이 계단처럼 놓인 포스터">
-        <rect width="300" height="400" fill="#1c1c1c"/>
-        <rect x="30" y="290" width="60" height="60" fill="#f4f1ea"/>
-        <rect x="90" y="230" width="60" height="60" fill="#f4f1ea"/>
-        <rect x="150" y="170" width="60" height="60" fill="#f4f1ea"/>
-        <rect x="210" y="110" width="60" height="60" fill="#d9472b"/>
-        <rect x="30" y="40" width="100" height="6" fill="#f4f1ea"/>
-      </svg>
-      <figcaption><h2>한 걸음씩</h2><div class="meta"><span>기초 조형</span><span>1학년</span></div></figcaption>
-    </figure>
-    <!-- 3 -->
-    <figure class="card" data-grade="2">
-      <svg viewBox="0 0 300 400" role="img" aria-label="붉은 바탕에 큰 글자 모양 도형이 있는 포스터">
-        <rect width="300" height="400" fill="#d9472b"/>
-        <rect x="50" y="60" width="44" height="220" fill="#f4f1ea"/>
-        <rect x="50" y="236" width="140" height="44" fill="#f4f1ea"/>
-        <rect x="206" y="60" width="44" height="220" fill="#1c1c1c"/>
-        <rect x="50" y="320" width="200" height="4" fill="#1c1c1c"/>
-        <rect x="50" y="334" width="130" height="4" fill="#1c1c1c"/>
-      </svg>
-      <figcaption><h2>자음의 뼈대</h2><div class="meta"><span>타이포그래피</span><span>2학년</span></div></figcaption>
-    </figure>
-    <!-- 4 -->
-    <figure class="card" data-grade="2">
-      <svg viewBox="0 0 300 400" role="img" aria-label="겹쳐진 반원들로 만든 물결 무늬 포스터">
-        <rect width="300" height="400" fill="#f4f1ea"/>
-        <g fill="none" stroke="#1c1c1c" stroke-width="10">
-          <path d="M0 140 A50 50 0 0 1 100 140 A50 50 0 0 1 200 140 A50 50 0 0 1 300 140"/>
-          <path d="M0 200 A50 50 0 0 1 100 200 A50 50 0 0 1 200 200 A50 50 0 0 1 300 200"/>
-          <path d="M0 260 A50 50 0 0 1 100 260 A50 50 0 0 1 200 260 A50 50 0 0 1 300 260"/>
-        </g>
-        <path d="M0 320 A50 50 0 0 1 100 320 A50 50 0 0 1 200 320 A50 50 0 0 1 300 320" fill="none" stroke="#d9472b" stroke-width="10"/>
-      </svg>
-      <figcaption><h2>바다의 리듬</h2><div class="meta"><span>패턴 디자인</span><span>2학년</span></div></figcaption>
-    </figure>
-    <!-- 5 -->
-    <figure class="card" data-grade="3">
-      <svg viewBox="0 0 300 400" role="img" aria-label="검은 바탕에 붉은 삼각형과 흰 원이 있는 포스터">
-        <rect width="300" height="400" fill="#1c1c1c"/>
-        <polygon points="150,70 270,300 30,300" fill="#d9472b"/>
-        <circle cx="150" cy="230" r="40" fill="#f4f1ea"/>
-        <rect x="30" y="340" width="240" height="2" fill="#f4f1ea"/>
-      </svg>
-      <figcaption><h2>산 너머의 달</h2><div class="meta"><span>브랜드 아이덴티티</span><span>3학년</span></div></figcaption>
-    </figure>
-    <!-- 6 -->
-    <figure class="card" data-grade="1">
-      <svg viewBox="0 0 300 400" role="img" aria-label="크기가 다른 점들이 격자로 놓인 포스터">
-        <rect width="300" height="400" fill="#f4f1ea"/>
-        <g fill="#1c1c1c">
-          <circle cx="60" cy="80" r="6"/><circle cx="120" cy="80" r="10"/><circle cx="180" cy="80" r="14"/><circle cx="240" cy="80" r="18"/>
-          <circle cx="60" cy="150" r="10"/><circle cx="120" cy="150" r="14"/><circle cx="180" cy="150" r="18"/><circle cx="240" cy="150" r="22"/>
-          <circle cx="60" cy="220" r="14"/><circle cx="120" cy="220" r="18"/><circle cx="180" cy="220" r="22"/>
-          <circle cx="60" cy="290" r="18"/><circle cx="120" cy="290" r="22"/><circle cx="180" cy="290" r="26"/><circle cx="240" cy="290" r="26"/>
-        </g>
-        <circle cx="240" cy="220" r="26" fill="#d9472b"/>
-      </svg>
-      <figcaption><h2>점점 커지는 소리</h2><div class="meta"><span>기초 조형</span><span>1학년</span></div></figcaption>
-    </figure>
-    <!-- 7 -->
-    <figure class="card" data-grade="3">
-      <svg viewBox="0 0 300 400" role="img" aria-label="휴대폰 화면 모양 틀 안에 칸이 나뉜 포스터">
-        <rect width="300" height="400" fill="#f4f1ea"/>
-        <rect x="80" y="40" width="140" height="280" rx="18" fill="#1c1c1c"/>
-        <rect x="92" y="62" width="116" height="70" fill="#d9472b"/>
-        <rect x="92" y="144" width="54" height="54" fill="#f4f1ea"/>
-        <rect x="154" y="144" width="54" height="54" fill="#f4f1ea"/>
-        <rect x="92" y="210" width="116" height="10" fill="#f4f1ea"/>
-        <rect x="92" y="228" width="80" height="10" fill="#f4f1ea"/>
-        <rect x="80" y="350" width="140" height="6" fill="#1c1c1c"/>
-      </svg>
-      <figcaption><h2>동네 장터 앱</h2><div class="meta"><span>UI 디자인</span><span>3학년</span></div></figcaption>
-    </figure>
-    <!-- 8 -->
-    <figure class="card" data-grade="2">
-      <svg viewBox="0 0 300 400" role="img" aria-label="붉은 바탕에 비스듬한 줄무늬가 있는 포스터">
-        <rect width="300" height="400" fill="#d9472b"/>
-        <g fill="#1c1c1c">
-          <polygon points="0,120 300,40 300,70 0,150"/>
-          <polygon points="0,190 300,110 300,140 0,220"/>
-          <polygon points="0,260 300,180 300,210 0,290"/>
-        </g>
-        <rect x="30" y="330" width="90" height="40" fill="#f4f1ea"/>
-      </svg>
-      <figcaption><h2>속도</h2><div class="meta"><span>포스터</span><span>2학년</span></div></figcaption>
-    </figure>
-    <!-- 9 -->
-    <figure class="card" data-grade="1">
-      <svg viewBox="0 0 300 400" role="img" aria-label="네 칸으로 나뉜 면 위에 반원이 놓인 포스터">
-        <rect width="300" height="400" fill="#f4f1ea"/>
-        <rect x="0" y="0" width="150" height="200" fill="#1c1c1c"/>
-        <rect x="150" y="200" width="150" height="200" fill="#1c1c1c"/>
-        <path d="M150 200 A75 75 0 0 1 300 200 Z" fill="#d9472b"/>
-        <path d="M0 200 A75 75 0 0 0 150 200 Z" fill="#d9472b"/>
-      </svg>
-      <figcaption><h2>낮과 밤</h2><div class="meta"><span>색채 구성</span><span>1학년</span></div></figcaption>
-    </figure>
-  </section>
-</main>
-
-<footer>
-  <div class="wrap">작품 제목과 그림은 연습용으로 만든 가상 자료입니다.</div>
-</footer>
+  <ul id="list"></ul>
+  <p class="empty" id="empty" hidden>할 일을 입력해 보세요</p>
+  <p class="hint">글자를 두 번 누르면 고칠 수 있습니다. 목록은 이 브라우저에 저장됩니다.</p>
+</div>
 
 <script>
-  const buttons = document.querySelectorAll('.filters button');
-  const cards = document.querySelectorAll('.card');
-  const count = document.getElementById('count');
-  buttons.forEach(btn => {
-    btn.addEventListener('click', () => {
-      const g = btn.dataset.grade;
-      buttons.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
-      let shown = 0;
-      cards.forEach(c => {
-        const on = g === 'all' || c.dataset.grade === g;
-        c.hidden = !on;
-        if (on) shown++;
-      });
-      count.textContent = '작품 ' + shown + '점';
+  const KEY = 'todo-list-v1';
+  const $ = id => document.getElementById(id);
+  let filter = 'all';
+  let todos = load();
+
+  function load() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY));
+      if (Array.isArray(saved)) return saved;
+    } catch (e) {}
+    return [
+      { id: 1, text: '수업 자료 출력', done: false },
+      { id: 2, text: '실기 평가 채점', done: false },
+      { id: 3, text: '학급 게시판 정리', done: true }
+    ];
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(todos)); } catch (e) {}
+  }
+
+  const d = new Date();
+  $('today').textContent = d.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
+
+  function render() {
+    const list = $('list');
+    list.innerHTML = '';
+    const shown = todos.filter(t => filter === 'all' || (filter === 'done' ? t.done : !t.done));
+    shown.forEach(t => {
+      const li = document.createElement('li');
+      if (t.done) li.className = 'done';
+
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = t.done;
+      cb.setAttribute('aria-label', t.text + ' 완료');
+      cb.addEventListener('change', () => { t.done = cb.checked; save(); render(); });
+
+      const span = document.createElement('span');
+      span.className = 'text';
+      span.textContent = t.text;
+      span.addEventListener('dblclick', () => startEdit(li, span, t));
+
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'del';
+      del.textContent = '삭제';
+      del.addEventListener('click', () => { todos = todos.filter(x => x.id !== t.id); save(); render(); });
+
+      li.append(cb, span, del);
+      list.appendChild(li);
     });
+
+    const emptyText = { all: '할 일을 입력해 보세요', todo: '남은 할 일이 없습니다', done: '완료한 항목이 없습니다' };
+    $('empty').textContent = emptyText[filter];
+    $('empty').hidden = shown.length > 0;
+    list.hidden = shown.length === 0;
+    $('left').textContent = todos.filter(t => !t.done).length;
+    $('clear').disabled = !todos.some(t => t.done);
+  }
+
+  function startEdit(li, span, t) {
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'edit';
+    input.value = t.text;
+    input.maxLength = 100;
+    input.setAttribute('aria-label', '할 일 고치기');
+    li.replaceChild(input, span);
+    input.focus();
+    input.select();
+    let finished = false;
+    const finish = keep => {
+      if (finished) return;
+      finished = true;
+      const v = input.value.trim();
+      if (keep && v) { t.text = v; save(); }
+      render();
+    };
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') finish(true);
+      if (e.key === 'Escape') finish(false);
+    });
+    input.addEventListener('blur', () => finish(true));
+  }
+
+  $('form').addEventListener('submit', e => {
+    e.preventDefault();
+    const v = $('input').value.trim();
+    if (!v) { $('input').focus(); return; }
+    todos.push({ id: Date.now(), text: v, done: false });
+    $('input').value = '';
+    save();
+    if (filter === 'done') setFilter('all'); else render();
   });
+
+  function setFilter(f) {
+    filter = f;
+    document.querySelectorAll('.filters button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filter === f)));
+    render();
+  }
+  document.querySelectorAll('.filters button').forEach(b => b.addEventListener('click', () => setFilter(b.dataset.filter)));
+
+  $('clear').addEventListener('click', () => { todos = todos.filter(t => !t.done); save(); render(); });
+
+  render();
 </script>
 </body>
 </html>
