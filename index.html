@@ -3,192 +3,326 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>할 일 목록</title>
+<title>교사용 할 일 목록</title>
+<meta name="claude:search" content="교사가 쓰는 할 일 목록 앱입니다. 할 일마다 마감일과 분류(수업, 업무, 담임)를 넣고, 끝난 일은 체크하면 지워집니다. 오늘 할 일, 이번 주 할 일, 전체로 나눠 보고, 마감이 지난 일은 빨간 글씨로 보입니다. 밝은 종이색 바탕의 깔끔한 목록 화면입니다.">
 <style>
-  :root { --bg: #f4f1ea; --text: #1c1c1c; --point: #d9472b; --line: #d8d3c8; --dim: #6b675f; }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font-family: "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
-    line-height: 1.5;
-  }
-  .wrap { max-width: 640px; margin: 0 auto; padding: 40px 20px 56px; }
-  header { border-bottom: 2px solid var(--text); padding-bottom: 20px; margin-bottom: 24px; }
-  h1 { font-size: clamp(32px, 7vw, 48px); line-height: 1.1; margin: 0 0 8px; letter-spacing: -0.02em; }
-  .sub { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 15px; color: var(--dim); }
-  .sub strong { color: var(--point); }
+  /*
+  VOICE: 차분한 업무 도구, 교무수첩처럼
+  IDEA: 교무수첩의 한 쪽: 날짜가 왼쪽에 걸린 줄 목록
+  PICTURE: 목록 자체가 그림
+  COLOUR and TYPE: 종이색 바탕, 먹색 글자, 포인트는 빨강(마감 지남) 하나, 시스템 글꼴
+  LAYOUT: 한 줄 기둥, 위에 입력, 아래에 보기 단추와 목록
+  */
+  :root { color-scheme: light dark;
+    --bg: light-dark(#f4f1ea, #1a1917); --ink: light-dark(#1c1c1c, #ecebe6);
+    --point: light-dark(#c62828, #ff6b5e); --line: light-dark(#d8d3c8, #3a3833);
+    --dim: light-dark(#6b675f, #a19d94); --field: light-dark(#ffffff, #23221f); }
+  :root[data-theme=light] { color-scheme: light; } :root[data-theme=dark] { color-scheme: dark; }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.55 "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; overflow-x: clip; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: clamp(24px, 4vw, 44px) max(4vw, 16px) 56px; }
+  header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 16px;
+    border-bottom: 2px solid var(--ink); padding-bottom: 16px; margin-bottom: 20px; }
+  h1 { font-size: clamp(28px, 6vw, 40px); line-height: 1.1; margin: 0 0 4px; letter-spacing: -0.02em; }
+  .date { color: var(--dim); font-size: 15px; }
+  button { font: inherit; cursor: pointer; color: inherit; }
+  :focus-visible { outline: 2px solid var(--point); outline-offset: 2px; }
+  .install { font-size: 14px; padding: 10px 14px; border: 1px solid var(--ink); border-radius: 8px; background: transparent; }
 
-  form { display: flex; gap: 8px; margin-bottom: 20px; }
-  input[type="text"] {
-    flex: 1; min-width: 0; font: inherit; font-size: 16px;
-    padding: 12px 14px; border: 1px solid var(--text); border-radius: 8px; background: #fff; color: var(--text);
-  }
-  input[type="text"]:focus { outline: 2px solid var(--point); outline-offset: 1px; }
-  button { font: inherit; cursor: pointer; }
-  .primary {
-    font-size: 16px; padding: 12px 20px; border: none; border-radius: 8px;
-    background: var(--point); color: #fff; font-weight: 700; white-space: nowrap;
-  }
+  form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; margin-bottom: 24px; }
+  .row2 { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  input[type=text], input[type=date] { font: inherit; font-size: 16px; padding: 11px 12px; min-height: 46px;
+    border: 1px solid var(--ink); border-radius: 8px; background: var(--field); color: var(--ink); }
+  .cats { display: flex; border: 1px solid var(--ink); border-radius: 8px; overflow: hidden; }
+  .cats label { position: relative; }
+  .cats input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .cats span { display: block; padding: 11px 14px; font-size: 15px; min-height: 44px; }
+  .cats label + label span { border-left: 1px solid var(--ink); }
+  .cats input:checked + span { background: var(--ink); color: var(--bg); }
+  .cats input:focus-visible + span { outline: 2px solid var(--point); outline-offset: -3px; }
+  .primary { padding: 11px 22px; min-height: 46px; border: none; border-radius: 8px; background: var(--ink); color: var(--bg); font-weight: 700; white-space: nowrap; }
+  .ghost { padding: 11px 14px; min-height: 44px; border: none; background: none; color: var(--dim); text-decoration: underline; }
 
-  .tools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
-  .filters { display: flex; gap: 6px; }
-  .filters button {
-    font-size: 14px; padding: 8px 14px; border-radius: 999px;
-    border: 1px solid var(--text); background: transparent; color: var(--text);
-  }
-  .filters button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
-  .link { font-size: 14px; padding: 8px 4px; border: none; background: none; color: var(--dim); text-decoration: underline; }
-  .link:disabled { opacity: 0.4; cursor: default; }
+  .bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+  .tabs, .filters { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tabs button { padding: 9px 16px; min-height: 44px; border-radius: 999px; border: 1px solid var(--ink); background: transparent; font-size: 15px; }
+  .tabs button[aria-pressed=true] { background: var(--ink); color: var(--bg); }
+  .tabs b { font-weight: 400; opacity: .7; margin-left: 4px; }
+  .filters button { padding: 9px 10px; min-height: 44px; border: none; background: none; color: var(--dim); font-size: 14px; }
+  .filters button[aria-pressed=true] { color: var(--ink); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
 
   ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-  li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); min-height: 56px; }
-  li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--point); flex: none; cursor: pointer; margin: 0; }
-  .text { flex: 1; min-width: 0; font-size: 16px; word-break: break-all; cursor: text; }
-  li.done .text { text-decoration: line-through; color: var(--dim); }
-  li .edit { flex: 1; padding: 8px 10px; }
-  .del {
-    flex: none; font-size: 14px; padding: 8px 12px; border-radius: 6px;
-    border: 1px solid var(--line); background: transparent; color: var(--dim);
-  }
-  .del:hover { border-color: var(--point); color: var(--point); }
+  li { display: grid; grid-template-columns: 28px 6.5em minmax(0, 1fr) auto; align-items: center; gap: 12px;
+    padding: 12px 0; border-bottom: 1px solid var(--line); min-height: 60px; }
+  li input[type=checkbox] { width: 22px; height: 22px; margin: 0; accent-color: var(--ink); cursor: pointer; }
+  .due { font-size: 14px; color: var(--dim); white-space: nowrap; }
+  .body { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+  .text { font-size: 16px; word-break: break-all; }
+  .tag { font-size: 13px; color: var(--dim); border: 1px solid var(--line); border-radius: 4px; padding: 0 6px; white-space: nowrap; }
+  li.late .text, li.late .due { color: var(--point); }
+  li.late .due { font-weight: 700; }
+  .edit { padding: 8px 10px; min-height: 44px; border: 1px solid var(--line); border-radius: 6px; background: transparent; font-size: 14px; color: var(--dim); }
   .empty { text-align: center; color: var(--dim); padding: 40px 0; border-bottom: 1px solid var(--line); margin: 0; }
-  .hint { font-size: 13px; color: var(--dim); margin-top: 16px; }
+  .note { font-size: 13px; color: var(--dim); margin-top: 16px; }
+
+  .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px;
+    background: var(--ink); color: var(--bg); padding: 8px 8px 8px 16px; border-radius: 10px; max-width: calc(100% - 32px); font-size: 15px; }
+  .toast[hidden] { display: none; }
+  .toast span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .toast button { flex: none; padding: 8px 12px; min-height: 40px; border: 1px solid var(--bg); border-radius: 6px; background: transparent; color: var(--bg); }
+
+  @media (max-width: 600px) {
+    form { grid-template-columns: 1fr; }
+    .primary { width: 100%; }
+    li { grid-template-columns: 28px minmax(0, 1fr) auto; }
+    .due { grid-column: 2; grid-row: 2; }
+    .body { grid-column: 2; grid-row: 1; }
+    .edit { grid-column: 3; grid-row: 1 / 3; }
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>할 일 목록</h1>
-    <div class="sub"><span id="today"></span><span>남은 할 일 <strong id="left">0</strong>개</span></div>
+    <div>
+      <h1>할 일 목록</h1>
+      <div class="date" id="today"></div>
+    </div>
+    <button type="button" class="install" id="install" hidden>Windows 앱으로 설치</button>
   </header>
 
-  <form id="form">
-    <input type="text" id="input" placeholder="할 일을 입력하세요" aria-label="새 할 일" autocomplete="off" maxlength="100">
-    <button type="submit" class="primary">추가</button>
+  <form id="form" autocomplete="off">
+    <input type="text" id="text" placeholder="할 일을 입력하세요" aria-label="할 일" maxlength="100">
+    <button type="submit" class="primary" id="submit">추가</button>
+    <div class="row2">
+      <input type="date" id="due" aria-label="마감일">
+      <div class="cats" role="radiogroup" aria-label="분류">
+        <label><input type="radio" name="cat" value="수업" checked><span>수업</span></label>
+        <label><input type="radio" name="cat" value="업무"><span>업무</span></label>
+        <label><input type="radio" name="cat" value="담임"><span>담임</span></label>
+      </div>
+      <button type="button" class="ghost" id="cancel" hidden>고치기 취소</button>
+    </div>
   </form>
 
-  <div class="tools">
-    <div class="filters" role="group" aria-label="보기">
-      <button type="button" data-filter="all" aria-pressed="true">전체</button>
-      <button type="button" data-filter="todo" aria-pressed="false">할 일</button>
-      <button type="button" data-filter="done" aria-pressed="false">완료</button>
+  <div class="bar">
+    <div class="tabs" role="group" aria-label="기간">
+      <button type="button" data-view="today" aria-pressed="true">오늘<b id="n-today"></b></button>
+      <button type="button" data-view="week" aria-pressed="false">이번 주<b id="n-week"></b></button>
+      <button type="button" data-view="all" aria-pressed="false">전체<b id="n-all"></b></button>
     </div>
-    <button type="button" class="link" id="clear">완료한 항목 지우기</button>
+    <div class="filters" role="group" aria-label="분류로 보기">
+      <button type="button" data-cat="all" aria-pressed="true">모든 분류</button>
+      <button type="button" data-cat="수업" aria-pressed="false">수업</button>
+      <button type="button" data-cat="업무" aria-pressed="false">업무</button>
+      <button type="button" data-cat="담임" aria-pressed="false">담임</button>
+    </div>
   </div>
 
   <ul id="list"></ul>
-  <p class="empty" id="empty" hidden>할 일을 입력해 보세요</p>
-  <p class="hint">글자를 두 번 누르면 고칠 수 있습니다. 목록은 이 브라우저에 저장됩니다.</p>
+  <p class="empty" id="empty" hidden></p>
+  <p class="note">끝난 일은 체크하면 목록에서 지워집니다. 마감이 지난 일은 빨간 글씨로 보이고, 오늘과 이번 주 목록에도 함께 나옵니다. 처음 보이는 할 일은 연습용 예시입니다.</p>
 </div>
 
-<script>
-  const KEY = 'todo-list-v1';
-  const $ = id => document.getElementById(id);
-  let filter = 'all';
-  let todos = load();
+<div class="toast" id="toast" role="status" hidden><span id="toast-text"></span><button type="button" id="undo">되돌리기</button></div>
 
-  function load() {
+<script>
+{
+  const KEY = 'teacher-todo-v1';
+  const $ = id => document.getElementById(id);
+  const pad = n => String(n).padStart(2, '0');
+  const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+  const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
+
+  let view = 'today', cat = 'all', editing = null, removed = null, toastTimer = null;
+  let dbRef = null, base = '';
+  let hadLocal = false;
+  let tasks = loadLocal();
+
+  function loadLocal() {
     try {
-      const saved = JSON.parse(localStorage.getItem(KEY));
-      if (Array.isArray(saved)) return saved;
+      const s = JSON.parse(localStorage.getItem(KEY));
+      if (Array.isArray(s)) { hadLocal = true; return s; }
     } catch (e) {}
+    const t = new Date();
     return [
-      { id: 1, text: '수업 자료 출력', done: false },
-      { id: 2, text: '실기 평가 채점', done: false },
-      { id: 3, text: '학급 게시판 정리', done: true }
+      { id: 's1', text: '2학년 실기 평가 채점', due: ymd(addDays(t, -1)), cat: '수업' },
+      { id: 's2', text: '다음 주 수업 자료 출력', due: ymd(t), cat: '수업' },
+      { id: 's3', text: '학급 게시판 정리', due: ymd(t), cat: '담임' },
+      { id: 's4', text: '방과후 계획서 제출', due: ymd(addDays(t, 2)), cat: '업무' },
+      { id: 's5', text: '학부모 상담 주간 안내문 작성', due: ymd(addDays(t, 9)), cat: '담임' }
     ];
   }
-  function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(todos)); } catch (e) {}
+  function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(tasks)); } catch (e) {} }
+  function remote(fn) { if (dbRef) { try { Promise.resolve(fn()).catch(() => {}); } catch (e) {} } }
+
+  function put(t) {
+    const i = tasks.findIndex(x => x.id === t.id);
+    if (i >= 0) tasks[i] = t; else tasks.push(t);
+    saveLocal(); remote(() => dbRef.doc(base + '/' + t.id).set(t)); render();
+  }
+  function drop(id) {
+    tasks = tasks.filter(x => x.id !== id);
+    saveLocal(); remote(() => dbRef.doc(base + '/' + id).delete()); render();
   }
 
-  const d = new Date();
-  $('today').textContent = d.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
+  function today() { return ymd(new Date()); }
+  function weekEnd() { const d = new Date(); return ymd(addDays(d, (7 - d.getDay()) % 7)); }
+  function dueLabel(s) {
+    const t = today();
+    if (s === t) return '오늘';
+    if (s === ymd(addDays(new Date(), 1))) return '내일';
+    if (s === ymd(addDays(new Date(), -1))) return '어제';
+    const d = parse(s);
+    return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + DAYS[d.getDay()] + ')';
+  }
+  function inView(t, v) {
+    if (v === 'today') return t.due <= today();
+    if (v === 'week') return t.due <= weekEnd();
+    return true;
+  }
 
   function render() {
+    const t = today();
+    const byCat = tasks.filter(x => cat === 'all' || x.cat === cat);
+    ['today', 'week', 'all'].forEach(v => { $('n-' + v).textContent = byCat.filter(x => inView(x, v)).length; });
+    const shown = byCat.filter(x => inView(x, view)).sort((a, b) => a.due < b.due ? -1 : a.due > b.due ? 1 : 0);
     const list = $('list');
-    list.innerHTML = '';
-    const shown = todos.filter(t => filter === 'all' || (filter === 'done' ? t.done : !t.done));
-    shown.forEach(t => {
+    list.textContent = '';
+    shown.forEach(x => {
       const li = document.createElement('li');
-      if (t.done) li.className = 'done';
-
+      const late = x.due < t;
+      if (late) li.className = 'late';
       const cb = document.createElement('input');
       cb.type = 'checkbox';
-      cb.checked = t.done;
-      cb.setAttribute('aria-label', t.text + ' 완료');
-      cb.addEventListener('change', () => { t.done = cb.checked; save(); render(); });
-
-      const span = document.createElement('span');
-      span.className = 'text';
-      span.textContent = t.text;
-      span.addEventListener('dblclick', () => startEdit(li, span, t));
-
-      const del = document.createElement('button');
-      del.type = 'button';
-      del.className = 'del';
-      del.textContent = '삭제';
-      del.addEventListener('click', () => { todos = todos.filter(x => x.id !== t.id); save(); render(); });
-
-      li.append(cb, span, del);
+      cb.setAttribute('aria-label', x.text + ' 끝냄');
+      cb.addEventListener('change', () => finish(x));
+      const due = document.createElement('span');
+      due.className = 'due';
+      due.textContent = dueLabel(x.due) + (late ? ' 마감 지남' : '');
+      const body = document.createElement('div');
+      body.className = 'body';
+      const text = document.createElement('span');
+      text.className = 'text';
+      text.textContent = x.text;
+      const tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.textContent = x.cat;
+      body.append(text, tag);
+      const ed = document.createElement('button');
+      ed.type = 'button';
+      ed.className = 'edit';
+      ed.textContent = '고치기';
+      ed.addEventListener('click', () => startEdit(x));
+      li.append(cb, due, body, ed);
       list.appendChild(li);
     });
-
-    const emptyText = { all: '할 일을 입력해 보세요', todo: '남은 할 일이 없습니다', done: '완료한 항목이 없습니다' };
-    $('empty').textContent = emptyText[filter];
+    const msg = { today: '오늘까지 할 일이 없습니다', week: '이번 주까지 할 일이 없습니다', all: '할 일을 입력해 보세요' };
+    $('empty').textContent = msg[view];
     $('empty').hidden = shown.length > 0;
     list.hidden = shown.length === 0;
-    $('left').textContent = todos.filter(t => !t.done).length;
-    $('clear').disabled = !todos.some(t => t.done);
+    $('today').textContent = new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
   }
 
-  function startEdit(li, span, t) {
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.className = 'edit';
-    input.value = t.text;
-    input.maxLength = 100;
-    input.setAttribute('aria-label', '할 일 고치기');
-    li.replaceChild(input, span);
-    input.focus();
-    input.select();
-    let finished = false;
-    const finish = keep => {
-      if (finished) return;
-      finished = true;
-      const v = input.value.trim();
-      if (keep && v) { t.text = v; save(); }
-      render();
-    };
-    input.addEventListener('keydown', e => {
-      if (e.key === 'Enter') finish(true);
-      if (e.key === 'Escape') finish(false);
-    });
-    input.addEventListener('blur', () => finish(true));
+  function finish(x) {
+    removed = x;
+    drop(x.id);
+    $('toast-text').textContent = '끝냄: ' + x.text;
+    $('toast').hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { $('toast').hidden = true; removed = null; }, 6000);
   }
+  $('undo').addEventListener('click', () => {
+    if (removed) put(removed);
+    removed = null;
+    $('toast').hidden = true;
+  });
+
+  function resetForm() {
+    editing = null;
+    $('text').value = '';
+    $('due').value = today();
+    $('submit').textContent = '추가';
+    $('cancel').hidden = true;
+  }
+  function startEdit(x) {
+    editing = x.id;
+    $('text').value = x.text;
+    $('due').value = x.due;
+    document.querySelector('input[name=cat][value="' + x.cat + '"]').checked = true;
+    $('submit').textContent = '저장';
+    $('cancel').hidden = false;
+    $('text').focus();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  $('cancel').addEventListener('click', resetForm);
 
   $('form').addEventListener('submit', e => {
     e.preventDefault();
-    const v = $('input').value.trim();
-    if (!v) { $('input').focus(); return; }
-    todos.push({ id: Date.now(), text: v, done: false });
-    $('input').value = '';
-    save();
-    if (filter === 'done') setFilter('all'); else render();
+    const text = $('text').value.trim();
+    if (!text) { $('text').focus(); return; }
+    const due = $('due').value || today();
+    const c = document.querySelector('input[name=cat]:checked').value;
+    put({ id: editing || 't' + Date.now(), text, due, cat: c });
+    resetForm();
+    $('text').focus();
   });
 
-  function setFilter(f) {
-    filter = f;
-    document.querySelectorAll('.filters button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filter === f)));
+  document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+    view = b.dataset.view;
+    document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
     render();
-  }
-  document.querySelectorAll('.filters button').forEach(b => b.addEventListener('click', () => setFilter(b.dataset.filter)));
+  }));
+  document.querySelectorAll('.filters button').forEach(b => b.addEventListener('click', () => {
+    cat = b.dataset.cat;
+    document.querySelectorAll('.filters button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    render();
+  }));
 
-  $('clear').addEventListener('click', () => { todos = todos.filter(t => !t.done); save(); render(); });
-
+  resetForm();
   render();
+  setInterval(render, 60000);
+
+  // Claude에서 열었을 때: 내 계정에 저장하고, Windows 앱 설치 단추를 보여 줌
+  if (window.claude && window.claude.use) {
+    (async () => {
+      try {
+        const [d, u] = await Promise.all([claude.use('db'), claude.use('user')]);
+        if (!d || !u) return;
+        const id = await u.id();
+        if (!id) return;
+        base = 'data/users/' + id;
+        let synced = false;
+        d.collection(base).onSnapshot(snap => {
+          const cached = snap.metadata && snap.metadata.fromCache;
+          const list = snap.docs.map(s => Object.assign({}, s.data()));
+          if (!synced) {
+            if (cached && !list.length) return;
+            synced = true;
+            dbRef = d;
+            if (!list.length) { tasks.forEach(t => remote(() => d.doc(base + '/' + t.id).set(t))); return; }
+          }
+          tasks = list;
+          saveLocal();
+          render();
+        }, () => {});
+      } catch (e) {}
+    })();
+    (async () => {
+      try {
+        const dk = await claude.use('desktop');
+        const st = dk && dk.install && await dk.install.state();
+        if (st === 'available') {
+          $('install').hidden = false;
+          $('install').addEventListener('click', () => { try { dk.install.request(); } catch (e) {} });
+        }
+      } catch (e) {}
+    })();
+  }
+}
 </script>
 </body>
 </html>
