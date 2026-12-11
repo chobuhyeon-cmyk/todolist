@@ -3,325 +3,398 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>교사용 할 일 목록</title>
-<meta name="claude:search" content="교사가 쓰는 할 일 목록 앱입니다. 할 일마다 마감일과 분류(수업, 업무, 담임)를 넣고, 끝난 일은 체크하면 지워집니다. 오늘 할 일, 이번 주 할 일, 전체로 나눠 보고, 마감이 지난 일은 빨간 글씨로 보입니다. 밝은 종이색 바탕의 깔끔한 목록 화면입니다.">
+<title>숲속 몬스터 모험</title>
+<meta name="claude:search" content="옆으로 달리고 점프하며 몬스터와 싸우고, 힘이 빠진 몬스터를 구슬로 잡아 모으는 횡스크롤 모험 게임입니다. 잡은 몬스터는 도감에 모이고, 동료로 고르면 옆에서 함께 싸웁니다. 들판, 이끼 숲, 얼음 골짜기 세 지역을 레벨을 올리며 넘어갑니다. 수집형 액션 플랫폼 게임입니다.">
 <style>
   /*
-  VOICE: 차분한 업무 도구, 교무수첩처럼
-  IDEA: 교무수첩의 한 쪽: 날짜가 왼쪽에 걸린 줄 목록
-  PICTURE: 목록 자체가 그림
-  COLOUR and TYPE: 종이색 바탕, 먹색 글자, 포인트는 빨강(마감 지남) 하나, 시스템 글꼴
-  LAYOUT: 한 줄 기둥, 위에 입력, 아래에 보기 단추와 목록
+  VOICE: 밝고 아기자기한 모험
+  IDEA: 그림책 속 숲을 옆으로 걷는 두루마리 그림
+  PICTURE: 게임 화면 자체
+  COLOUR and TYPE: 짙은 숲색 바탕, 밝은 글자, 포인트는 노랑 하나, 시스템 글꼴
+  LAYOUT: 위에 제목, 가운데 게임 화면, 아래에 조작 단추와 도감
   */
-  :root { color-scheme: light dark;
-    --bg: light-dark(#f4f1ea, #1a1917); --ink: light-dark(#1c1c1c, #ecebe6);
-    --point: light-dark(#c62828, #ff6b5e); --line: light-dark(#d8d3c8, #3a3833);
-    --dim: light-dark(#6b675f, #a19d94); --field: light-dark(#ffffff, #23221f); }
-  :root[data-theme=light] { color-scheme: light; } :root[data-theme=dark] { color-scheme: dark; }
+  :root { --bg: #1d2321; --ink: #f0eee6; --point: #f2b134; --line: #3a4440; --dim: #a9b1ab; --card: #252c29; }
   * { box-sizing: border-box; min-width: 0; }
   body { margin: 0; background: var(--bg); color: var(--ink);
     font: 16px/1.55 "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; overflow-x: clip; }
-  .wrap { max-width: 720px; margin: 0 auto; padding: clamp(24px, 4vw, 44px) max(4vw, 16px) 56px; }
-  header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 16px;
-    border-bottom: 2px solid var(--ink); padding-bottom: 16px; margin-bottom: 20px; }
-  h1 { font-size: clamp(28px, 6vw, 40px); line-height: 1.1; margin: 0 0 4px; letter-spacing: -0.02em; }
-  .date { color: var(--dim); font-size: 15px; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 20px max(3vw, 12px) 48px; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; margin-bottom: 12px; }
+  h1 { font-size: clamp(26px, 5vw, 38px); line-height: 1.1; margin: 0; letter-spacing: -0.02em; }
+  .keys { color: var(--dim); font-size: 14px; }
+  .keys b { color: var(--ink); font-weight: 700; }
+  .stage { position: relative; border: 2px solid var(--line); border-radius: 10px; overflow: hidden; background: #000; }
+  canvas#game { display: block; width: 100%; aspect-ratio: 16 / 9; touch-action: none; }
+  #msg { min-height: 1.6em; margin: 8px 2px 0; color: var(--point); font-size: 15px; }
   button { font: inherit; cursor: pointer; color: inherit; }
   :focus-visible { outline: 2px solid var(--point); outline-offset: 2px; }
-  .install { font-size: 14px; padding: 10px 14px; border: 1px solid var(--ink); border-radius: 8px; background: transparent; }
 
-  form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; margin-bottom: 24px; }
-  .row2 { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-  input[type=text], input[type=date] { font: inherit; font-size: 16px; padding: 11px 12px; min-height: 46px;
-    border: 1px solid var(--ink); border-radius: 8px; background: var(--field); color: var(--ink); }
-  .cats { display: flex; border: 1px solid var(--ink); border-radius: 8px; overflow: hidden; }
-  .cats label { position: relative; }
-  .cats input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-  .cats span { display: block; padding: 11px 14px; font-size: 15px; min-height: 44px; }
-  .cats label + label span { border-left: 1px solid var(--ink); }
-  .cats input:checked + span { background: var(--ink); color: var(--bg); }
-  .cats input:focus-visible + span { outline: 2px solid var(--point); outline-offset: -3px; }
-  .primary { padding: 11px 22px; min-height: 46px; border: none; border-radius: 8px; background: var(--ink); color: var(--bg); font-weight: 700; white-space: nowrap; }
-  .ghost { padding: 11px 14px; min-height: 44px; border: none; background: none; color: var(--dim); text-decoration: underline; }
+  .pad { display: none; justify-content: space-between; gap: 12px; margin-top: 10px; user-select: none; -webkit-user-select: none; }
+  .pad div { display: flex; gap: 8px; }
+  .pad button { min-width: 60px; min-height: 60px; padding: 0 10px; border-radius: 12px; border: 1px solid var(--line);
+    background: var(--card); font-size: 15px; touch-action: none; }
+  .pad button.main { background: var(--point); color: #1d2321; border-color: var(--point); font-weight: 700; }
+  @media (pointer: coarse) { .pad { display: flex; } .keys { display: none; } }
 
-  .bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
-  .tabs, .filters { display: flex; flex-wrap: wrap; gap: 6px; }
-  .tabs button { padding: 9px 16px; min-height: 44px; border-radius: 999px; border: 1px solid var(--ink); background: transparent; font-size: 15px; }
-  .tabs button[aria-pressed=true] { background: var(--ink); color: var(--bg); }
-  .tabs b { font-weight: 400; opacity: .7; margin-left: 4px; }
-  .filters button { padding: 9px 10px; min-height: 44px; border: none; background: none; color: var(--dim); font-size: 14px; }
-  .filters button[aria-pressed=true] { color: var(--ink); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
-
-  ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-  li { display: grid; grid-template-columns: 28px 6.5em minmax(0, 1fr) auto; align-items: center; gap: 12px;
-    padding: 12px 0; border-bottom: 1px solid var(--line); min-height: 60px; }
-  li input[type=checkbox] { width: 22px; height: 22px; margin: 0; accent-color: var(--ink); cursor: pointer; }
-  .due { font-size: 14px; color: var(--dim); white-space: nowrap; }
-  .body { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
-  .text { font-size: 16px; word-break: break-all; }
-  .tag { font-size: 13px; color: var(--dim); border: 1px solid var(--line); border-radius: 4px; padding: 0 6px; white-space: nowrap; }
-  li.late .text, li.late .due { color: var(--point); }
-  li.late .due { font-weight: 700; }
-  .edit { padding: 8px 10px; min-height: 44px; border: 1px solid var(--line); border-radius: 6px; background: transparent; font-size: 14px; color: var(--dim); }
-  .empty { text-align: center; color: var(--dim); padding: 40px 0; border-bottom: 1px solid var(--line); margin: 0; }
-  .note { font-size: 13px; color: var(--dim); margin-top: 16px; }
-
-  .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px;
-    background: var(--ink); color: var(--bg); padding: 8px 8px 8px 16px; border-radius: 10px; max-width: calc(100% - 32px); font-size: 15px; }
-  .toast[hidden] { display: none; }
-  .toast span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .toast button { flex: none; padding: 8px 12px; min-height: 40px; border: 1px solid var(--bg); border-radius: 6px; background: transparent; color: var(--bg); }
-
-  @media (max-width: 600px) {
-    form { grid-template-columns: 1fr; }
-    .primary { width: 100%; }
-    li { grid-template-columns: 28px minmax(0, 1fr) auto; }
-    .due { grid-column: 2; grid-row: 2; }
-    .body { grid-column: 2; grid-row: 1; }
-    .edit { grid-column: 3; grid-row: 1 / 3; }
-  }
+  h2 { font-size: 20px; margin: 28px 0 4px; }
+  .sub { color: var(--dim); font-size: 14px; margin: 0 0 12px; }
+  .dex { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .mon { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px; text-align: center; }
+  .mon.on { border-color: var(--point); }
+  .mon canvas { width: 96px; height: 80px; display: block; margin: 0 auto 4px; }
+  .mon h3 { font-size: 16px; margin: 0; }
+  .mon p { margin: 2px 0 8px; font-size: 13px; color: var(--dim); }
+  .mon button { width: 100%; min-height: 40px; border-radius: 8px; border: 1px solid var(--line); background: transparent; font-size: 14px; }
+  .mon.on button { background: var(--point); color: #1d2321; border-color: var(--point); font-weight: 700; }
+  .mon button:disabled { opacity: .45; cursor: default; }
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 20px; color: var(--dim); font-size: 13px; }
+  .foot button { border: none; background: none; color: var(--dim); text-decoration: underline; padding: 8px 0; min-height: 44px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div>
-      <h1>할 일 목록</h1>
-      <div class="date" id="today"></div>
-    </div>
-    <button type="button" class="install" id="install" hidden>Windows 앱으로 설치</button>
+    <h1>숲속 몬스터 모험</h1>
+    <div class="keys"><b>방향키</b> 이동 <b>Space</b> 점프 <b>Z</b> 공격 <b>X</b> 구슬 던지기 <b>위</b> 문 들어가기 <b>아래+Space</b> 내려가기</div>
   </header>
-
-  <form id="form" autocomplete="off">
-    <input type="text" id="text" placeholder="할 일을 입력하세요" aria-label="할 일" maxlength="100">
-    <button type="submit" class="primary" id="submit">추가</button>
-    <div class="row2">
-      <input type="date" id="due" aria-label="마감일">
-      <div class="cats" role="radiogroup" aria-label="분류">
-        <label><input type="radio" name="cat" value="수업" checked><span>수업</span></label>
-        <label><input type="radio" name="cat" value="업무"><span>업무</span></label>
-        <label><input type="radio" name="cat" value="담임"><span>담임</span></label>
-      </div>
-      <button type="button" class="ghost" id="cancel" hidden>고치기 취소</button>
-    </div>
-  </form>
-
-  <div class="bar">
-    <div class="tabs" role="group" aria-label="기간">
-      <button type="button" data-view="today" aria-pressed="true">오늘<b id="n-today"></b></button>
-      <button type="button" data-view="week" aria-pressed="false">이번 주<b id="n-week"></b></button>
-      <button type="button" data-view="all" aria-pressed="false">전체<b id="n-all"></b></button>
-    </div>
-    <div class="filters" role="group" aria-label="분류로 보기">
-      <button type="button" data-cat="all" aria-pressed="true">모든 분류</button>
-      <button type="button" data-cat="수업" aria-pressed="false">수업</button>
-      <button type="button" data-cat="업무" aria-pressed="false">업무</button>
-      <button type="button" data-cat="담임" aria-pressed="false">담임</button>
-    </div>
+  <div class="stage"><canvas id="game" width="960" height="540" aria-label="게임 화면"></canvas></div>
+  <p id="msg" role="status">몬스터를 공격해 힘을 빼고, 구슬을 던져 잡아 보세요.</p>
+  <div class="pad" aria-label="조작 단추">
+    <div><button data-k="left">왼쪽</button><button data-k="right">오른쪽</button><button data-k="up">문</button></div>
+    <div><button data-k="catch">구슬</button><button data-k="attack">공격</button><button class="main" data-k="jump">점프</button></div>
   </div>
 
-  <ul id="list"></ul>
-  <p class="empty" id="empty" hidden></p>
-  <p class="note">끝난 일은 체크하면 목록에서 지워집니다. 마감이 지난 일은 빨간 글씨로 보이고, 오늘과 이번 주 목록에도 함께 나옵니다. 처음 보이는 할 일은 연습용 예시입니다.</p>
+  <h2>몬스터 도감</h2>
+  <p class="sub">잡은 몬스터를 동료로 고르면 옆에서 함께 싸웁니다. 힘이 많이 빠진 몬스터일수록 잘 잡힙니다.</p>
+  <div class="dex" id="dex"></div>
+  <div class="foot"><span>진행 내용은 이 브라우저에 저장됩니다.</span><button type="button" id="reset">처음부터 다시 하기</button></div>
 </div>
-
-<div class="toast" id="toast" role="status" hidden><span id="toast-text"></span><button type="button" id="undo">되돌리기</button></div>
 
 <script>
 {
-  const KEY = 'teacher-todo-v1';
+  const W = 960, H = 540, GY = 470, G = 1900;
+  const cv = document.getElementById('game'); let ctx = cv.getContext('2d');
   const $ = id => document.getElementById(id);
-  const pad = n => String(n).padStart(2, '0');
-  const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-  const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
-  const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
-  const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
-  let view = 'today', cat = 'all', editing = null, removed = null, toastTimer = null;
-  let dbRef = null, base = '';
-  let hadLocal = false;
-  let tasks = loadLocal();
+  const TYPES = {
+    mong:  { name: '몽글이',     hp: 30, dmg: 5,  exp: 8,  sp: 40, power: 6,  col: '#f7f7f2', sub: '#c9d6e0' },
+    acorn: { name: '도토리곰',   hp: 42, dmg: 6,  exp: 11, sp: 55, power: 8,  col: '#a8703f', sub: '#6e4526' },
+    moss:  { name: '이끼거북',   hp: 60, dmg: 5,  exp: 14, sp: 25, power: 9,  col: '#8bc06a', sub: '#4f7a3a' },
+    ember: { name: '불씨도롱뇽', hp: 55, dmg: 9,  exp: 18, sp: 75, power: 12, col: '#f0803c', sub: '#ffd25e' },
+    spark: { name: '번개참새',   hp: 50, dmg: 10, exp: 22, sp: 95, power: 13, col: '#f5d33f', sub: '#4a4a4a' },
+    frost: { name: '서리여우',   hp: 80, dmg: 12, exp: 30, sp: 65, power: 16, col: '#cfe8f5', sub: '#7fb3d6' }
+  };
+  const ORDER = Object.keys(TYPES);
 
-  function loadLocal() {
-    try {
-      const s = JSON.parse(localStorage.getItem(KEY));
-      if (Array.isArray(s)) { hadLocal = true; return s; }
-    } catch (e) {}
-    const t = new Date();
-    return [
-      { id: 's1', text: '2학년 실기 평가 채점', due: ymd(addDays(t, -1)), cat: '수업' },
-      { id: 's2', text: '다음 주 수업 자료 출력', due: ymd(t), cat: '수업' },
-      { id: 's3', text: '학급 게시판 정리', due: ymd(t), cat: '담임' },
-      { id: 's4', text: '방과후 계획서 제출', due: ymd(addDays(t, 2)), cat: '업무' },
-      { id: 's5', text: '학부모 상담 주간 안내문 작성', due: ymd(addDays(t, 9)), cat: '담임' }
-    ];
-  }
-  function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(tasks)); } catch (e) {} }
-  function remote(fn) { if (dbRef) { try { Promise.resolve(fn()).catch(() => {}); } catch (e) {} } }
+  const MAPS = [
+    { name: '햇살 들판', req: 1, w: 2400, sky: '#bfe3f2', hill: '#9fcf9a', tree: '#5f9a4e', grass: '#6fae4b', dirt: '#8a6a45',
+      plats: [[320,380,220],[640,300,200],[980,380,240],[1320,290,220],[1680,370,240],[2000,290,200]], spawn: ['mong','acorn','moss'] },
+    { name: '이끼 숲', req: 3, w: 2600, sky: '#9cc7b0', hill: '#6f9f7e', tree: '#3d6b4c', grass: '#4f8a46', dirt: '#5e4a35',
+      plats: [[280,370,200],[560,290,220],[900,360,200],[1200,280,240],[1560,360,220],[1880,280,200],[2200,370,200]], spawn: ['acorn','moss','ember'] },
+    { name: '얼음 골짜기', req: 6, w: 2600, sky: '#5d7894', hill: '#8aa6bd', tree: '#c9dbe8', grass: '#e6f0f6', dirt: '#6d7f90',
+      plats: [[300,360,220],[620,280,200],[940,360,240],[1280,270,220],[1620,350,220],[1960,270,220],[2260,360,200]], spawn: ['ember','spark','frost'] }
+  ];
 
-  function put(t) {
-    const i = tasks.findIndex(x => x.id === t.id);
-    if (i >= 0) tasks[i] = t; else tasks.push(t);
-    saveLocal(); remote(() => dbRef.doc(base + '/' + t.id).set(t)); render();
+  const KEY = 'forest-monster-save-v1';
+  let save = loadSave();
+  function loadSave() {
+    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.lv) return s; } catch (e) {}
+    return { lv: 1, exp: 0, orbs: 5, caught: {}, comp: null, map: 0 };
   }
-  function drop(id) {
-    tasks = tasks.filter(x => x.id !== id);
-    saveLocal(); remote(() => dbRef.doc(base + '/' + id).delete()); render();
-  }
+  function store() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} }
 
-  function today() { return ymd(new Date()); }
-  function weekEnd() { const d = new Date(); return ymd(addDays(d, (7 - d.getDay()) % 7)); }
-  function dueLabel(s) {
-    const t = today();
-    if (s === t) return '오늘';
-    if (s === ymd(addDays(new Date(), 1))) return '내일';
-    if (s === ymd(addDays(new Date(), -1))) return '어제';
-    const d = parse(s);
-    return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + DAYS[d.getDay()] + ')';
-  }
-  function inView(t, v) {
-    if (v === 'today') return t.due <= today();
-    if (v === 'week') return t.due <= weekEnd();
-    return true;
-  }
+  const P = { x: 120, y: GY, vx: 0, vy: 0, w: 30, h: 56, face: 1, ground: true, hp: 0, inv: 0, atk: 0, hit: new Set(), drop: 0 };
+  let map, mons = [], shots = [], floats = [], comp = null, camX = 0, t = 0, msgTimer = 0;
+  const maxHp = () => 60 + (save.lv - 1) * 12;
+  const needExp = () => 20 + save.lv * 15;
+  const power = () => 9 + save.lv * 3;
 
-  function render() {
-    const t = today();
-    const byCat = tasks.filter(x => cat === 'all' || x.cat === cat);
-    ['today', 'week', 'all'].forEach(v => { $('n-' + v).textContent = byCat.filter(x => inView(x, v)).length; });
-    const shown = byCat.filter(x => inView(x, view)).sort((a, b) => a.due < b.due ? -1 : a.due > b.due ? 1 : 0);
-    const list = $('list');
-    list.textContent = '';
-    shown.forEach(x => {
-      const li = document.createElement('li');
-      const late = x.due < t;
-      if (late) li.className = 'late';
-      const cb = document.createElement('input');
-      cb.type = 'checkbox';
-      cb.setAttribute('aria-label', x.text + ' 끝냄');
-      cb.addEventListener('change', () => finish(x));
-      const due = document.createElement('span');
-      due.className = 'due';
-      due.textContent = dueLabel(x.due) + (late ? ' 마감 지남' : '');
-      const body = document.createElement('div');
-      body.className = 'body';
-      const text = document.createElement('span');
-      text.className = 'text';
-      text.textContent = x.text;
-      const tag = document.createElement('span');
-      tag.className = 'tag';
-      tag.textContent = x.cat;
-      body.append(text, tag);
-      const ed = document.createElement('button');
-      ed.type = 'button';
-      ed.className = 'edit';
-      ed.textContent = '고치기';
-      ed.addEventListener('click', () => startEdit(x));
-      li.append(cb, due, body, ed);
-      list.appendChild(li);
-    });
-    const msg = { today: '오늘까지 할 일이 없습니다', week: '이번 주까지 할 일이 없습니다', all: '할 일을 입력해 보세요' };
-    $('empty').textContent = msg[view];
-    $('empty').hidden = shown.length > 0;
-    list.hidden = shown.length === 0;
-    $('today').textContent = new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
+  function say(s) { $('msg').textContent = s; }
+  function float(x, y, s, c) { floats.push({ x, y, s, c, life: 1 }); }
+
+  function enter(mi, fromRight) {
+    save.map = mi; map = MAPS[mi]; store();
+    P.x = fromRight ? map.w - 150 : 120; P.y = GY; P.vx = P.vy = 0;
+    mons = []; shots = [];
+    const pick = () => map.spawn[Math.floor(Math.random() * map.spawn.length)];
+    for (let i = 0; i < 5; i++) { const x0 = 400 + i * (map.w - 600) / 5; mons.push(makeMon(pick(), x0, x0 + 260, GY)); }
+    map.plats.forEach(p => mons.push(makeMon(pick(), p[0] + 20, p[0] + p[2] - 20, p[1])));
+    if (comp) { comp.x = P.x - 50; comp.y = P.y - 60; }
+    say(map.name + '에 들어왔습니다.');
+  }
+  function makeMon(type, a, b, y) {
+    const T = TYPES[type], k = 1 + save.map * 0.6;
+    return { type, a, b, y, x: a + Math.random() * (b - a), dir: Math.random() < .5 ? -1 : 1,
+      hp: Math.round(T.hp * k), max: Math.round(T.hp * k), dmg: Math.round(T.dmg * k), dead: 0, hurt: 0, hop: Math.random() * 6 };
+  }
+  function setComp(type) {
+    save.comp = type; store();
+    comp = type ? { type, x: P.x - 50, y: P.y - 60, cd: 1 } : null;
+    renderDex();
   }
 
-  function finish(x) {
-    removed = x;
-    drop(x.id);
-    $('toast-text').textContent = '끝냄: ' + x.text;
-    $('toast').hidden = false;
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { $('toast').hidden = true; removed = null; }, 6000);
-  }
-  $('undo').addEventListener('click', () => {
-    if (removed) put(removed);
-    removed = null;
-    $('toast').hidden = true;
+  // 입력
+  const keys = {};
+  const KM = { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right', ArrowUp: 'up', w: 'up', W: 'up',
+    ArrowDown: 'down', s: 'down', S: 'down', ' ': 'jump', z: 'attack', Z: 'attack', j: 'attack', x: 'catch', X: 'catch', k: 'catch' };
+  addEventListener('keydown', e => { const k = KM[e.key]; if (!k) return; e.preventDefault(); if (!keys[k]) press(k); keys[k] = true; });
+  addEventListener('keyup', e => { const k = KM[e.key]; if (k) keys[k] = false; });
+  document.querySelectorAll('.pad button').forEach(b => {
+    const k = b.dataset.k;
+    b.addEventListener('pointerdown', e => { e.preventDefault(); if (!keys[k]) press(k); keys[k] = true; });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => { keys[k] = false; }));
   });
 
-  function resetForm() {
-    editing = null;
-    $('text').value = '';
-    $('due').value = today();
-    $('submit').textContent = '추가';
-    $('cancel').hidden = true;
+  function press(k) {
+    if (k === 'jump') {
+      if (keys.down && P.ground && P.y < GY) { P.drop = 0.25; P.ground = false; return; }
+      if (P.ground) { P.vy = -760; P.ground = false; }
+    }
+    if (k === 'attack' && P.atk <= 0) { P.atk = 0.28; P.hit = new Set(); }
+    if (k === 'catch') {
+      if (save.orbs <= 0) { say('구슬이 없습니다. 몬스터를 물리치면 구슬을 얻을 수 있습니다.'); return; }
+      save.orbs--; store();
+      shots.push({ kind: 'orb', x: P.x + P.face * 20, y: P.y - 40, vx: P.face * 560, vy: -260, life: 2 });
+    }
+    if (k === 'up') {
+      if (P.x > map.w - 130 && save.map < MAPS.length - 1) {
+        const nx = MAPS[save.map + 1];
+        if (save.lv >= nx.req) enter(save.map + 1, false); else say(nx.name + '은(는) 레벨 ' + nx.req + '부터 들어갈 수 있습니다.');
+      } else if (P.x < 130 && save.map > 0) enter(save.map - 1, true);
+    }
   }
-  function startEdit(x) {
-    editing = x.id;
-    $('text').value = x.text;
-    $('due').value = x.due;
-    document.querySelector('input[name=cat][value="' + x.cat + '"]').checked = true;
-    $('submit').textContent = '저장';
-    $('cancel').hidden = false;
-    $('text').focus();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  function gainExp(n) {
+    save.exp += n;
+    while (save.exp >= needExp()) {
+      save.exp -= needExp(); save.lv++; P.hp = maxHp();
+      float(P.x, P.y - 80, '레벨 업', '#f2b134');
+      say('레벨 ' + save.lv + '이 되었습니다. 체력과 힘이 올랐습니다.');
+    }
+    store();
   }
-  $('cancel').addEventListener('click', resetForm);
+  function damage(m, n, fromX) {
+    if (m.dead) return;
+    m.hp -= n; m.hurt = 0.2; m.x += (m.x > fromX ? 1 : -1) * 14;
+    float(m.x, m.y - 50, String(n), '#ffffff');
+    if (m.hp <= 0) {
+      m.dead = 7; gainExp(TYPES[m.type].exp);
+      if (Math.random() < 0.45) { save.orbs++; store(); float(m.x, m.y - 70, '구슬 +1', '#f2b134'); }
+    }
+  }
+  function tryCatch(m) {
+    const T = TYPES[m.type];
+    const chance = 0.1 + 0.85 * (1 - m.hp / m.max);
+    if (Math.random() < chance) {
+      m.dead = 7;
+      const first = !save.caught[m.type];
+      save.caught[m.type] = (save.caught[m.type] || 0) + 1; store();
+      float(m.x, m.y - 60, '잡았다', '#f2b134');
+      say(T.name + '을(를) 잡았습니다.' + (first ? ' 도감에서 동료로 고를 수 있습니다.' : ''));
+      if (!save.comp) setComp(m.type); else renderDex();
+    } else {
+      float(m.x, m.y - 60, '빠져나감', '#ffffff');
+      say(T.name + '이(가) 빠져나왔습니다. 조금 더 공격해 힘을 빼 보세요.');
+    }
+  }
 
-  $('form').addEventListener('submit', e => {
-    e.preventDefault();
-    const text = $('text').value.trim();
-    if (!text) { $('text').focus(); return; }
-    const due = $('due').value || today();
-    const c = document.querySelector('input[name=cat]:checked').value;
-    put({ id: editing || 't' + Date.now(), text, due, cat: c });
-    resetForm();
-    $('text').focus();
-  });
+  function step(dt) {
+    t += dt;
+    const sp = 270;
+    P.vx = (keys.right ? sp : 0) - (keys.left ? sp : 0);
+    if (P.vx) P.face = Math.sign(P.vx);
+    const prevB = P.y;
+    P.vy += G * dt; P.x += P.vx * dt; P.y += P.vy * dt;
+    P.x = Math.max(20, Math.min(map.w - 20, P.x));
+    P.drop = Math.max(0, P.drop - dt);
+    P.ground = false;
+    if (P.vy >= 0 && P.drop <= 0) {
+      for (const p of map.plats) {
+        if (P.x > p[0] - 8 && P.x < p[0] + p[2] + 8 && prevB <= p[1] + 1 && P.y >= p[1]) { P.y = p[1]; P.vy = 0; P.ground = true; }
+      }
+    }
+    if (P.y >= GY) { P.y = GY; P.vy = 0; P.ground = true; }
+    P.inv = Math.max(0, P.inv - dt); P.atk = Math.max(0, P.atk - dt);
 
-  document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
-    view = b.dataset.view;
-    document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-    render();
-  }));
-  document.querySelectorAll('.filters button').forEach(b => b.addEventListener('click', () => {
-    cat = b.dataset.cat;
-    document.querySelectorAll('.filters button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-    render();
-  }));
+    for (const m of mons) {
+      if (m.dead) { m.dead -= dt; if (m.dead <= 0) { const n = makeMon(map.spawn[Math.floor(Math.random() * map.spawn.length)], m.a, m.b, m.y); Object.assign(m, n); m.dead = 0; } continue; }
+      const T = TYPES[m.type];
+      m.hurt = Math.max(0, m.hurt - dt);
+      m.x += m.dir * T.sp * dt * (m.hurt ? 0 : 1);
+      if (m.x < m.a) { m.x = m.a; m.dir = 1; } if (m.x > m.b) { m.x = m.b; m.dir = -1; }
+      if (Math.random() < dt * 0.3) m.dir *= -1;
+      m.hop += dt;
+      if (P.atk > 0.08 && !P.hit.has(m)) {
+        const dx = (m.x - P.x) * P.face;
+        if (dx > -10 && dx < 80 && Math.abs((m.y - 22) - (P.y - 30)) < 50) { P.hit.add(m); damage(m, power() + Math.floor(Math.random() * 4), P.x); }
+      }
+      if (P.inv <= 0 && Math.abs(m.x - P.x) < 34 && Math.abs((m.y - 22) - (P.y - 28)) < 40) {
+        P.hp -= m.dmg; P.inv = 1.1; P.vy = -380; P.ground = false; P.x += (P.x > m.x ? 1 : -1) * 40;
+        float(P.x, P.y - 70, String(m.dmg), '#ff6b5e');
+        if (P.hp <= 0) { say('쓰러졌습니다. 체력을 채우고 지역 처음에서 다시 시작합니다.'); P.hp = maxHp(); enter(save.map, false); return; }
+      }
+    }
 
-  resetForm();
-  render();
-  setInterval(render, 60000);
-
-  // Claude에서 열었을 때: 내 계정에 저장하고, Windows 앱 설치 단추를 보여 줌
-  if (window.claude && window.claude.use) {
-    (async () => {
-      try {
-        const [d, u] = await Promise.all([claude.use('db'), claude.use('user')]);
-        if (!d || !u) return;
-        const id = await u.id();
-        if (!id) return;
-        base = 'data/users/' + id;
-        let synced = false;
-        d.collection(base).onSnapshot(snap => {
-          const cached = snap.metadata && snap.metadata.fromCache;
-          const list = snap.docs.map(s => Object.assign({}, s.data()));
-          if (!synced) {
-            if (cached && !list.length) return;
-            synced = true;
-            dbRef = d;
-            if (!list.length) { tasks.forEach(t => remote(() => d.doc(base + '/' + t.id).set(t))); return; }
-          }
-          tasks = list;
-          saveLocal();
-          render();
-        }, () => {});
-      } catch (e) {}
-    })();
-    (async () => {
-      try {
-        const dk = await claude.use('desktop');
-        const st = dk && dk.install && await dk.install.state();
-        if (st === 'available') {
-          $('install').hidden = false;
-          $('install').addEventListener('click', () => { try { dk.install.request(); } catch (e) {} });
+    if (comp) {
+      const tx = P.x - P.face * 50, ty = P.y - 70 + Math.sin(t * 3) * 6;
+      comp.x += (tx - comp.x) * Math.min(1, dt * 5); comp.y += (ty - comp.y) * Math.min(1, dt * 5);
+      comp.cd -= dt;
+      if (comp.cd <= 0) {
+        let best = null, bd = 320;
+        for (const m of mons) { if (m.dead) continue; const d = Math.hypot(m.x - comp.x, m.y - 22 - comp.y); if (d < bd) { bd = d; best = m; } }
+        if (best) {
+          const a = Math.atan2(best.y - 22 - comp.y, best.x - comp.x);
+          shots.push({ kind: 'pet', x: comp.x, y: comp.y, vx: Math.cos(a) * 420, vy: Math.sin(a) * 420, life: 1, col: TYPES[comp.type].sub });
+          comp.cd = 1.4;
         }
-      } catch (e) {}
-    })();
+      }
+    }
+
+    for (const s of shots) {
+      s.life -= dt;
+      if (s.kind === 'orb') s.vy += G * 0.6 * dt;
+      s.x += s.vx * dt; s.y += s.vy * dt;
+      if (s.y > GY) s.life = 0;
+      for (const m of mons) {
+        if (s.life <= 0 || m.dead) continue;
+        if (Math.abs(m.x - s.x) < 26 && Math.abs(m.y - 22 - s.y) < 28) {
+          s.life = 0;
+          if (s.kind === 'orb') tryCatch(m); else damage(m, TYPES[comp ? comp.type : 'mong'].power + save.lv, s.x);
+        }
+      }
+    }
+    shots = shots.filter(s => s.life > 0);
+    floats.forEach(f => { f.life -= dt; f.y -= 40 * dt; });
+    floats = floats.filter(f => f.life > 0);
+    camX = Math.max(0, Math.min(map.w - W, P.x - W / 2));
   }
+
+  // 그리기
+  function ell(x, y, rx, ry, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); }
+  function eyes(c, x, y, f, gap) {
+    ell(x + f * 4 - gap, y, 3.2, 4, '#1d1d1d'); ell(x + f * 4 + gap, y, 3.2, 4, '#1d1d1d');
+    ell(x + f * 4 - gap + 1, y - 1.5, 1.1, 1.1, '#fff'); ell(x + f * 4 + gap + 1, y - 1.5, 1.1, 1.1, '#fff');
+  }
+  function drawMon(c, type, x, y, f, s, tm, dark) {
+    const T = TYPES[type];
+    const col = dark ? '#3a4440' : T.col, sub = dark ? '#2e3633' : T.sub;
+    c.save(); c.translate(x, y); c.scale(s, s);
+    const prev = ctx; ctx = c;
+    const b = Math.abs(Math.sin(tm * 6)) * 3;
+    ell(0, 0, 20, 4, 'rgba(0,0,0,.18)');
+    if (type === 'mong') { ell(-10, -18 - b, 12, 11, col); ell(10, -18 - b, 12, 11, col); ell(0, -26 - b, 15, 14, col); ell(0, -14 - b, 18, 9, sub); if (!dark) eyes(c, 0, -24 - b, f, 6); }
+    if (type === 'acorn') { ell(0, -20 - b, 18, 18, col); ell(-13, -36 - b, 6, 6, sub); ell(13, -36 - b, 6, 6, sub); ell(0, -36 - b, 17, 7, sub); ell(f * 3, -14 - b, 7, 5, dark ? sub : '#d9b083'); if (!dark) eyes(c, 0, -22 - b, f, 6); }
+    if (type === 'moss') { ell(f * 18, -14 - b, 8, 7, dark ? col : '#c7d98a'); ell(0, -20 - b, 22, 15, sub); ell(-6, -27 - b, 8, 5, col); ell(8, -26 - b, 7, 4, col); ell(-12, -4, 5, 4, sub); ell(10, -4, 5, 4, sub); if (!dark) eyes(c, f * 16, -16 - b, f, 2.5); }
+    if (type === 'ember') { ell(-f * 22, -16 - b, 7, 9 + Math.sin(tm * 12) * 2, sub); ell(-f * 14, -12 - b, 10, 6, col); ell(0, -14 - b, 16, 10, col); ell(f * 14, -20 - b, 10, 9, col); if (!dark) eyes(c, f * 12, -22 - b, f, 3); }
+    if (type === 'spark') { const h = Math.abs(Math.sin(tm * 8)) * 8; ell(0, -18 - h, 14, 13, col); ell(-f * 8, -20 - h, 9, 6, sub); c.fillStyle = dark ? sub : '#f08a24'; c.beginPath(); c.moveTo(f * 12, -20 - h); c.lineTo(f * 22, -17 - h); c.lineTo(f * 12, -14 - h); c.fill(); if (!dark) eyes(c, f * 6, -22 - h, f, 2.5); }
+    if (type === 'frost') { ell(-f * 20, -22 - b, 12, 7, sub); ell(0, -16 - b, 18, 11, col); ell(f * 14, -26 - b, 11, 10, col);
+      c.fillStyle = col; c.beginPath(); c.moveTo(f * 8, -32 - b); c.lineTo(f * 10, -44 - b); c.lineTo(f * 16, -34 - b); c.moveTo(f * 16, -33 - b); c.lineTo(f * 22, -43 - b); c.lineTo(f * 23, -30 - b); c.fill();
+      if (!dark) eyes(c, f * 14, -27 - b, f, 3); }
+    ctx = prev; c.restore();
+  }
+  function drawHero() {
+    const x = P.x - camX, y = P.y, f = P.face;
+    if (P.inv > 0 && Math.floor(P.inv * 12) % 2) return;
+    const run = P.ground && P.vx ? Math.sin(t * 16) * 5 : 0;
+    ell(x, y, 18, 4, 'rgba(0,0,0,.2)');
+    ctx.fillStyle = '#3c4a8a'; ctx.fillRect(x - 9 + run, y - 14, 7, 14); ctx.fillRect(x + 2 - run, y - 14, 7, 14);
+    ctx.fillStyle = '#d24a3a'; ctx.beginPath(); ctx.moveTo(x - f * 4, y - 40); ctx.lineTo(x - f * 22, y - 10 + run); ctx.lineTo(x - f * 4, y - 16); ctx.fill();
+    ctx.fillStyle = '#f2b134'; ctx.fillRect(x - 12, y - 40, 24, 28);
+    ell(x, y - 52, 17, 16, '#f6d7b8');
+    ctx.fillStyle = '#4a3020'; ctx.beginPath(); ctx.ellipse(x - f * 3, y - 60, 18, 10, 0, Math.PI, 0); ctx.fill();
+    ell(x + f * 7, y - 52, 2.5, 3.2, '#1d1d1d');
+    ctx.strokeStyle = '#8a8f99'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath();
+    if (P.atk > 0) { const a = (1 - P.atk / 0.28) * 2.2 - 1.3; ctx.moveTo(x + f * 10, y - 28); ctx.lineTo(x + f * (10 + Math.cos(a) * 40), y - 28 + Math.sin(a) * 40); }
+    else { ctx.moveTo(x + f * 12, y - 22); ctx.lineTo(x + f * 22, y - 50); }
+    ctx.stroke();
+    if (P.atk > 0.05) { ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x + f * 12, y - 28, 46, f > 0 ? -1.3 : Math.PI - 0.9, f > 0 ? 0.9 : Math.PI + 1.3); ctx.stroke(); }
+  }
+  function drawWorld() {
+    ctx.fillStyle = map.sky; ctx.fillRect(0, 0, W, H);
+    for (let i = -1; i < 8; i++) { const x = i * 300 - (camX * 0.25) % 300; ell(x + 150, GY + 10, 220, 150, map.hill); }
+    for (let i = -1; i < 14; i++) {
+      const x = i * 140 - (camX * 0.55) % 140 + 40;
+      ctx.fillStyle = map.dirt; ctx.fillRect(x - 6, GY - 80, 12, 80);
+      if (save.map === 2) { ctx.fillStyle = map.tree; ctx.beginPath(); ctx.moveTo(x - 34, GY - 60); ctx.lineTo(x, GY - 170); ctx.lineTo(x + 34, GY - 60); ctx.fill(); }
+      else { ell(x, GY - 110, 42, 46, map.tree); ell(x - 22, GY - 84, 28, 24, map.tree); ell(x + 24, GY - 86, 28, 24, map.tree); }
+    }
+    ctx.fillStyle = map.dirt; ctx.fillRect(0, GY, W, H - GY);
+    ctx.fillStyle = map.grass; ctx.fillRect(0, GY, W, 12);
+    for (const p of map.plats) {
+      const x = p[0] - camX; if (x > W || x + p[2] < 0) continue;
+      ctx.fillStyle = map.dirt; ctx.fillRect(x, p[1], p[2], 22);
+      ctx.fillStyle = map.grass; ctx.fillRect(x - 4, p[1] - 2, p[2] + 8, 9);
+    }
+    const door = (wx, open) => { const x = wx - camX; ctx.fillStyle = '#3b2a1c'; ctx.fillRect(x - 26, GY - 80, 52, 80); ctx.fillStyle = open ? '#f2b134' : '#6b5a4a'; ctx.fillRect(x - 18, GY - 72, 36, 72); };
+    if (save.map < MAPS.length - 1) door(map.w - 80, save.lv >= MAPS[save.map + 1].req);
+    if (save.map > 0) door(80, true);
+  }
+  function draw() {
+    drawWorld();
+    for (const m of mons) {
+      if (m.dead) continue;
+      const x = m.x - camX; if (x < -60 || x > W + 60) continue;
+      ctx.globalAlpha = m.hurt ? 0.6 : 1; drawMon(ctx, m.type, x, m.y, m.dir, 1, m.hop, false); ctx.globalAlpha = 1;
+      if (m.hp < m.max) { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(x - 20, m.y - 60, 40, 5); ctx.fillStyle = '#ff6b5e'; ctx.fillRect(x - 20, m.y - 60, 40 * m.hp / m.max, 5); }
+    }
+    if (comp) drawMon(ctx, comp.type, comp.x - camX, comp.y + 30, P.face, 0.7, t, false);
+    drawHero();
+    for (const s of shots) {
+      if (s.kind === 'orb') { ell(s.x - camX, s.y, 8, 8, '#ffffff'); ctx.fillStyle = '#d24a3a'; ctx.beginPath(); ctx.arc(s.x - camX, s.y, 8, Math.PI, 0); ctx.fill(); }
+      else ell(s.x - camX, s.y, 6, 6, s.col);
+    }
+    ctx.textAlign = 'center'; ctx.font = 'bold 18px "Malgun Gothic", sans-serif';
+    for (const f of floats) { ctx.globalAlpha = Math.min(1, f.life * 2); ctx.fillStyle = '#1d1d1d'; ctx.fillText(f.s, f.x - camX + 1, f.y + 1); ctx.fillStyle = f.c; ctx.fillText(f.s, f.x - camX, f.y); }
+    ctx.globalAlpha = 1;
+    // 상태판
+    ctx.fillStyle = 'rgba(20,24,22,.78)'; ctx.fillRect(12, 12, 300, 82);
+    ctx.textAlign = 'left'; ctx.fillStyle = '#f0eee6'; ctx.font = 'bold 16px "Malgun Gothic", sans-serif';
+    ctx.fillText('레벨 ' + save.lv + '  ' + map.name, 24, 34);
+    ctx.font = '13px "Malgun Gothic", sans-serif';
+    ctx.fillText('체력', 24, 56); ctx.fillText('경험', 24, 78);
+    ctx.fillStyle = '#3a4440'; ctx.fillRect(62, 46, 160, 12); ctx.fillRect(62, 68, 160, 12);
+    ctx.fillStyle = '#ff6b5e'; ctx.fillRect(62, 46, 160 * Math.max(0, P.hp) / maxHp(), 12);
+    ctx.fillStyle = '#f2b134'; ctx.fillRect(62, 68, 160 * save.exp / needExp(), 12);
+    ctx.fillStyle = '#f0eee6'; ctx.fillText('구슬 ' + save.orbs, 236, 56);
+    ctx.fillText(Object.keys(save.caught).length + '/' + ORDER.length + '종', 236, 78);
+    const nearDoor = (P.x > map.w - 130 && save.map < MAPS.length - 1) || (P.x < 130 && save.map > 0);
+    if (nearDoor) { ctx.textAlign = 'center'; ctx.font = 'bold 16px "Malgun Gothic", sans-serif'; ctx.fillStyle = '#1d1d1d'; ctx.fillText('위 방향키(문 단추)로 들어가기', P.x - camX, P.y - 100); }
+  }
+
+  function renderDex() {
+    const box = $('dex'); box.textContent = '';
+    ORDER.forEach(type => {
+      const T = TYPES[type], n = save.caught[type] || 0;
+      const card = document.createElement('div'); card.className = 'mon' + (save.comp === type ? ' on' : '');
+      const c = document.createElement('canvas'); c.width = 192; c.height = 160;
+      const cx = c.getContext('2d'); drawMon(cx, type, 96, 140, 1, 2.2, 0, !n);
+      const h = document.createElement('h3'); h.textContent = n ? T.name : '아직 모름';
+      const p = document.createElement('p'); p.textContent = n ? '잡은 수 ' + n + ' · 힘 ' + T.power : '어딘가에 살고 있습니다';
+      const b = document.createElement('button'); b.type = 'button';
+      b.textContent = save.comp === type ? '함께 다니는 중' : '동료로 고르기'; b.disabled = !n;
+      b.addEventListener('click', () => setComp(save.comp === type ? null : type));
+      card.append(c, h, p, b); box.appendChild(card);
+    });
+  }
+  $('reset').addEventListener('click', () => {
+    if ($('reset').dataset.sure !== '1') { $('reset').dataset.sure = '1'; $('reset').textContent = '한 번 더 누르면 모두 지워집니다'; setTimeout(() => { $('reset').dataset.sure = ''; $('reset').textContent = '처음부터 다시 하기'; }, 4000); return; }
+    save = { lv: 1, exp: 0, orbs: 5, caught: {}, comp: null, map: 0 }; store();
+    $('reset').dataset.sure = ''; $('reset').textContent = '처음부터 다시 하기';
+    P.hp = maxHp(); comp = null; enter(0, false); renderDex(); say('처음부터 다시 시작합니다.');
+  });
+
+  function fit() {
+    const r = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = W * r; cv.height = H * r; ctx.setTransform(r, 0, 0, r, 0, 0);
+  }
+  addEventListener('resize', fit);
+  fit();
+  P.hp = maxHp();
+  if (save.comp && save.caught[save.comp]) comp = { type: save.comp, x: 0, y: 0, cd: 1 };
+  enter(Math.min(save.map, MAPS.length - 1), false);
+  renderDex();
+  let last = performance.now();
+  function loop(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; step(dt); draw(); requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
 }
 </script>
 </body>
